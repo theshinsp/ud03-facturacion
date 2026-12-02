@@ -78,3 +78,37 @@ Email: recibo.cliente.email,
   "Precio unitario": `${recibo.precioMensual} ${configuracion.moneda}`, // Clave con espacio: va entre comillas
   Importe: `${importe} ${configuracion.moneda}`
 });
+
+// -----------------------------------------------------------------------------
+// 1.2 · Referencias y copia
+// Reto: crear la factura F-2026-0002 para el mismo cliente a partir de la
+// primera, sin modificar la original, y mostrarla en #oferta.
+// -----------------------------------------------------------------------------
+
+const alias = recibo; // ❌ alias apunta al mismo objeto que recibo
+console.log(alias === recibo); // true
+
+// ❌ La copia superficial crea otro objeto exterior, pero comparte los anidados.
+const copiaSuperficial = { ...recibo, numero: "F-2026-0002" };
+console.log(copiaSuperficial === recibo);                 // false: objetos distintos
+console.log(copiaSuperficial.cliente === recibo.cliente); // true: ¡el cliente es compartido!
+
+//  structuredClone() copia también los objetos anidados.
+const duplicado = structuredClone(recibo);
+duplicado.numero = "F-2026-0002"; 
+duplicado.meses = 1;
+duplicado.cliente.email = "lucia.martin@example.com";
+duplicado.socio.tarifa = "mañanas";
+
+console.log(recibo.cliente.email);   // lucia@example.com: la original no cambia
+console.log(duplicado.cliente.email); // lucia.martin@example.com
+
+// Mostrar el duplicado en la página (#oferta).
+pintarFicha("#oferta", `Recibo ${duplicado.numero}`, {
+  Cliente: duplicado.cliente.nombre,
+  Email: duplicado.cliente.email,
+  Concepto: duplicado.concepto,
+  Tarifa: duplicado.socio.tarifa,
+  Meses: duplicado.meses,
+  Importe: `${duplicado.meses * duplicado.precioMensual} ${configuracion.moneda}`
+});
