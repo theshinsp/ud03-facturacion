@@ -71,6 +71,7 @@ pintarFicha("#ficha-principal", `Recibo de cuota ${recibo.numero}`, {
   Fecha: recibo.fecha,
   Cliente: recibo.cliente.nombre,
   NIF: recibo.cliente.nif,
+Email: recibo.cliente.email,
   Socio: recibo.socio.numeroSocio,
   Concepto: recibo.concepto,
   Meses: recibo.meses,
