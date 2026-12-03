@@ -13,8 +13,8 @@ mostrarEstado("app.js cargado correctamente");
 
 
 const configuracion = Object.freeze({
-    iva: 0.21,
-    moneda: "€"
+  iva: 0.21,
+  moneda: "€"
 });
 // Pongo el %iva que me dice el ejercicio y la unidad de la moneda.
 
@@ -22,26 +22,26 @@ const configuracion = Object.freeze({
 const nombre = "JS-fitness";
 const cif = "J12345678";
 const ciudad = "Sevilla";
-const gimnasio = { nombre,  cif, ciudad};
+const gimnasio = { nombre, cif, ciudad };
 
 const recibo = {
-    numero: "F-2026-0001",
-    fecha: "2026-12-02",
-    cliente: {
-        nombre: "Benito Camela",
-        nif: "12345678Z",
-        email: "benito@camela.ahora"
-    
-    },
-    socio: {
-        numeroSocio: 1000,
-        tarifa: "completa"
-    },
-    gimnasio,
-    concepto: "Cuota mensual",
-    meses: 6,
-    precioMensual: 36.99,
-    pagada: false
+  numero: "F-2026-0001",
+  fecha: "2026-12-02",
+  cliente: {
+    nombre: "Benito Camela",
+    nif: "12345678Z",
+    email: "benito@camela.ahora"
+
+  },
+  socio: {
+    numeroSocio: 1000,
+    tarifa: "completa"
+  },
+  gimnasio,
+  concepto: "Cuota mensual",
+  meses: 6,
+  precioMensual: 36.99,
+  pagada: false
 };
 
 
@@ -71,7 +71,7 @@ pintarFicha("#ficha-principal", `Recibo de cuota ${recibo.numero}`, {
   Fecha: recibo.fecha,
   Cliente: recibo.cliente.nombre,
   NIF: recibo.cliente.nif,
-Email: recibo.cliente.email,
+  Email: recibo.cliente.email,
   Socio: recibo.socio.numeroSocio,
   Concepto: recibo.concepto,
   Meses: recibo.meses,
@@ -95,7 +95,7 @@ console.log(copiaSuperficial.cliente === recibo.cliente); // true: ¡el cliente 
 
 //  structuredClone() copia también los objetos anidados.
 const duplicado = structuredClone(recibo);
-duplicado.numero = "F-2026-0002"; 
+duplicado.numero = "F-2026-0002";
 duplicado.meses = 1;
 duplicado.cliente.email = "lucia.martin@example.com";
 duplicado.socio.tarifa = "mañanas";
@@ -121,18 +121,21 @@ pintarFicha("#oferta", `Recibo ${duplicado.numero}`, {
 // -----------------------------------------------------------------------------
 
 const operaciones = {
-  calcularBase(){
+  calcularBase() {
     return this.meses * this.precioMensual;
   },
-  calcularIva(){
+  calcularIva() {
     const baseConDescuento = this.calcularBase() - this.calcularDescuento();
     return baseConDescuento * configuracion.iva;
   },
-  calcularTotal() {
-    return this.calcularBase() + this.calcularIva();
-  },
-   calcularDescuento() {
+  calcularDescuento() {
     return this.socio.tarifa === "mañanas" ? this.calcularBase() * 0.10 : 0;
+  },
+  calcularTotal() {
+    if(this.socio.tarifa === "mañanas"){
+      return this.calcularBase() * 0.90 + this.calcularIva(); // Ya le aplico el descuento al calcular base
+    }
+    return this.calcularBase() + this.calcularIva();
   }
 };
 
@@ -154,16 +157,17 @@ console.log(duplicado.calcularBase()); // 36.99: this es duplicado (1 x 36.99)
 // Pintar las dos fichas. Lo agrupamos en una función para repetirlo al pulsar el botón.
 function pintarFacturas() {
   pintarFicha("#ficha-principal", `Recibo ${recibo.numero}`, {
-  Fecha: recibo.fecha,
-  Cliente: recibo.cliente.nombre,
-  NIF: recibo.cliente.nif,
-Email: recibo.cliente.email,
-  Socio: recibo.socio.numeroSocio,
-  Concepto: recibo.concepto,
-  Meses: recibo.meses,
-  "Precio unitario": `${recibo.precioMensual} ${configuracion.moneda}`,
+    Fecha: recibo.fecha,
+    Cliente: recibo.cliente.nombre,
+    NIF: recibo.cliente.nif,
+    Email: recibo.cliente.email,
+    Socio: recibo.socio.numeroSocio,
+    Concepto: recibo.concepto,
+    Meses: recibo.meses,
+    "Precio unitario": `${recibo.precioMensual} ${configuracion.moneda}`,
     Base: `${recibo.calcularBase()} ${configuracion.moneda}`,
     IVA: `${recibo.calcularIva()} ${configuracion.moneda}`,
+    Descuento: `${recibo.calcularDescuento()} ${configuracion.moneda}`,
     Total: `${recibo.calcularTotal()} ${configuracion.moneda}`
   });
 
@@ -171,7 +175,11 @@ Email: recibo.cliente.email,
     Cliente: duplicado.cliente.nombre,
     Email: duplicado.cliente.email,
     Concepto: duplicado.concepto,
-    Unidades: duplicado.meses,
+    Tarifa: duplicado.socio.tarifa,
+    Meses: duplicado.meses,
+    Base: `${duplicado.calcularBase()} ${configuracion.moneda}`,
+    Descuento: `${duplicado.calcularDescuento()} ${configuracion.moneda}`,
+    IVA: `${duplicado.calcularIva()} ${configuracion.moneda}`,
     Total: `${duplicado.calcularTotal()} ${configuracion.moneda}`
   });
 }
