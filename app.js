@@ -85,10 +85,10 @@ Email: recibo.cliente.email,
 // primera, sin modificar la original, y mostrarla en #oferta.
 // -----------------------------------------------------------------------------
 
-const alias = recibo; // ❌ alias apunta al mismo objeto que recibo
+const alias = recibo; //  alias apunta al mismo objeto que recibo
 console.log(alias === recibo); // true
 
-// ❌ La copia superficial crea otro objeto exterior, pero comparte los anidados.
+//  La copia superficial crea otro objeto exterior, pero comparte los anidados.
 const copiaSuperficial = { ...recibo, numero: "F-2026-0002" };
 console.log(copiaSuperficial === recibo);                 // false: objetos distintos
 console.log(copiaSuperficial.cliente === recibo.cliente); // true: ¡el cliente es compartido!
@@ -111,4 +111,85 @@ pintarFicha("#oferta", `Recibo ${duplicado.numero}`, {
   Tarifa: duplicado.socio.tarifa,
   Meses: duplicado.meses,
   Importe: `${duplicado.meses * duplicado.precioMensual} ${configuracion.moneda}`
+});
+
+// -----------------------------------------------------------------------------
+// 1.3 · Métodos y this
+// Reto: calcular la base, el IVA y el total con métodos y conectar el botón
+// «Recalcular total» sin que el método pierda su objeto.
+// En mi caso es Gimansio, y factura sería recibo.
+// -----------------------------------------------------------------------------
+
+const operaciones = {
+  calcularBase(){
+    return this.meses * this.precioMensual;
+  },
+  calcularIva(){
+    const baseConDescuento = this.calcularBase() - this.calcularDescuento();
+    return baseConDescuento * configuracion.iva;
+  },
+  calcularTotal() {
+    return this.calcularBase() + this.calcularIva();
+  },
+   calcularDescuento() {
+    return this.socio.tarifa === "mañanas" ? this.calcularBase() * 0.10 : 0;
+  }
+};
+
+// Asignamos las MISMAS funciones a los dos recibos.
+// Se añaden después de duplicar porque structuredClone() no copia funciones.
+recibo.calcularBase = operaciones.calcularBase;
+recibo.calcularIva = operaciones.calcularIva;
+recibo.calcularTotal = operaciones.calcularTotal;
+recibo.calcularDescuento = operaciones.calcularDescuento;
+
+duplicado.calcularBase = operaciones.calcularBase;
+duplicado.calcularIva = operaciones.calcularIva;
+duplicado.calcularTotal = operaciones.calcularTotal;
+duplicado.calcularDescuento = operaciones.calcularDescuento;
+
+console.log(recibo.calcularBase()); // 110.97: this es recibo (3 x 36.99)
+console.log(duplicado.calcularBase()); // 36.99: this es duplicado (1 x 36.99)
+
+// Pintar las dos fichas. Lo agrupamos en una función para repetirlo al pulsar el botón.
+function pintarFacturas() {
+  pintarFicha("#ficha-principal", `Recibo ${recibo.numero}`, {
+  Fecha: recibo.fecha,
+  Cliente: recibo.cliente.nombre,
+  NIF: recibo.cliente.nif,
+Email: recibo.cliente.email,
+  Socio: recibo.socio.numeroSocio,
+  Concepto: recibo.concepto,
+  Meses: recibo.meses,
+  "Precio unitario": `${recibo.precioMensual} ${configuracion.moneda}`,
+    Base: `${recibo.calcularBase()} ${configuracion.moneda}`,
+    IVA: `${recibo.calcularIva()} ${configuracion.moneda}`,
+    Total: `${recibo.calcularTotal()} ${configuracion.moneda}`
+  });
+
+  pintarFicha("#oferta", `Recibo ${duplicado.numero}`, {
+    Cliente: duplicado.cliente.nombre,
+    Email: duplicado.cliente.email,
+    Concepto: duplicado.concepto,
+    Unidades: duplicado.meses,
+    Total: `${duplicado.calcularTotal()} ${configuracion.moneda}`
+  });
+}
+
+
+pintarFacturas();
+
+// Botón «Recalcular total»: añade un mes y vuelve a calcular.
+const botonRecalcular = document.querySelector("#recalcular");
+
+// No funciona de estas maneras:
+// botonRecalcular.addEventListener("click", recibo.calcularTotal);
+//    El navegador llama a la función con this = el botón, que no tiene calcularBase():
+//    TypeError: this.calcularBase is not a function.
+
+// La función flecha mantiene la llamada recibo.calcularTotal(): this es recibo.
+botonRecalcular.addEventListener("click", () => {
+  recibo.meses += 1;
+  pintarFacturas();
+  mostrarEstado(`Total recalculado: ${recibo.calcularTotal()} ${configuracion.moneda}`);
 });
